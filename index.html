@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="契约罗盘：DeepSeek 增强的长合同检索 Agent。导入 Word、TXT、Markdown 合同或粘贴文本，用关键词或条款号快速定位条款位置，并在原文中高亮。">
+  <meta name="theme-color" content="#17271f">
+  <title>契约罗盘 · 长合同检索 Agent</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0 4 4m-4-4L8 8M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5c.6 4.7 2.3 6.4 7 7-4.7.6-6.4 2.3-7 7-.6-4.7-2.3-6.4-7-7 4.7-.6 6.4-2.3 7-7Z"/><path d="M19 16.5c.25 1.9.95 2.6 2.85 2.85-1.9.25-2.6.95-2.85 2.85-.25-1.9-.95-2.6-2.85-2.85 1.9-.25 2.6-.95 2.85-2.85Z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m0 0 5 5m-5-5-5 5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5h6M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1Z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 7"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.8 7.6 7 9 4.2-1.4 7-4.8 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.8-3M4 5v4h4M4 13a8 8 0 0 0 14.8 3M20 19v-4h-4"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">契</span>
+        <span class="brand-copy">
+          <strong>契约罗盘</strong>
+          <span>长合同检索 Agent</span>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-header-icon mobile-only" id="outlineToggle" aria-label="打开合同目录">
+          <svg class="icon"><use href="#i-menu"></use></svg>
+          <span>目录</span>
+        </button>
+        <button type="button" class="ai-badge" id="aiStatusBtn" title="AI 状态与 DeepSeek 设置">
+          <span class="pulse-dot ai-status-dot"></span>
+          <span class="ai-badge-label" id="aiStatusText">检测 AI…</span>
+          <svg class="icon ai-badge-icon"><use href="#i-sparkle"></use></svg>
+        </button>
+        <button type="button" class="btn btn-header-ghost" id="newChatBtn">
+          <svg class="icon"><use href="#i-refresh"></use></svg>
+          <span class="btn-label">新对话</span>
+        </button>
+        <button type="button" class="btn btn-header-primary" id="openImportBtn">
+          <svg class="icon"><use href="#i-upload"></use></svg>
+          <span>导入合同</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace">
+      <aside class="sidebar panel" id="sidebar" aria-label="合同与目录">
+        <div class="sidebar-head">
+          <div>
+            <div class="eyebrow">当前合同</div>
+          </div>
+          <button type="button" class="text-btn" id="changeContractBtn">更换</button>
+        </div>
+
+        <div class="contract-card" id="contractCard"></div>
+        <div class="stat-grid" id="statGrid" aria-label="合同索引统计"></div>
+
+        <div class="outline-head">
+          <span class="section-label">结构目录</span>
+          <span class="outline-count" id="outlineCount"></span>
+        </div>
+        <nav class="outline" id="outline" aria-label="合同结构目录"></nav>
+
+        <div class="sidebar-foot">
+          <svg class="icon"><use href="#i-lock"></use></svg>
+          <span>文件不上传；AI 仅接收问题、合同目录与命中条款片段。只做位置回传，不构成法律意见。</span>
+        </div>
+      </aside>
+
+      <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+      <main class="agent-panel panel" aria-label="条款定位 Agent">
+        <div class="panel-head agent-head">
+          <div class="agent-heading">
+            <div class="section-label">条款定位 Agent</div>
+            <div class="agent-title-row">
+              <span class="agent-orb" aria-hidden="true">
+                <svg class="icon"><use href="#i-compass"></use></svg>
+              </span>
+              <h1>契约罗盘</h1>
+              <span class="status-chip" id="statusChip" title="本地条款索引 + DeepSeek AI；AI 可在输入框下方关闭"><span class="status-dot"></span><span id="agentStatus">就绪</span></span>
+            </div>
+          </div>
+          <div class="agent-contract-pill" id="agentContractPill"></div>
+        </div>
+
+        <div class="chat" id="chat" aria-live="polite" aria-label="Agent 对话"></div>
+
+        <div class="composer-wrap">
+          <div class="quick-chips" id="quickChips" aria-label="快捷提问"></div>
+          <form class="composer" id="queryForm" autocomplete="off">
+            <label class="sr-only" for="queryInput">输入要定位的条款关键词或条款号</label>
+            <textarea id="queryInput" rows="1" maxlength="400" placeholder="输入关键词或条款号，例如：违约金在哪一条？"></textarea>
+            <button type="submit" class="send-btn" id="sendBtn" aria-label="发送问题">
+              <svg class="icon"><use href="#i-arrow-up"></use></svg>
+            </button>
+          </form>
+          <div class="composer-meta">
+            <div class="composer-switches">
+              <label class="switch" title="自动检索常见同义表述，例如 质保期 → 质量保证期">
+                <input type="checkbox" id="synonymToggle" checked>
+                <span class="switch-ui" aria-hidden="true"></span>
+                <span>同义扩展</span>
+              </label>
+              <label class="switch" id="aiSwitchLabel" title="用 DeepSeek 理解问题，并基于本地命中的条款生成解读。开启时会发送问题、合同目录和命中条款片段。">
+                <input type="checkbox" id="aiToggle">
+                <span class="switch-ui" aria-hidden="true"></span>
+                <span id="aiToggleText">AI 解读</span>
+              </label>
+            </div>
+            <span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
+          </div>
+        </div>
+      </main>
+
+      <section class="doc-panel panel" id="docPanel" aria-label="合同原文定位">
+        <div class="panel-head doc-head">
+          <div>
+            <div class="section-label">合同原文</div>
+            <div class="doc-title" id="docContractTitle"></div>
+          </div>
+          <div class="doc-actions">
+            <button type="button" class="btn btn-doc-ghost" id="clearActiveBtn" title="清除当前定位">
+              <svg class="icon"><use href="#i-locate"></use></svg>
+              <span>清除定位</span>
+            </button>
+            <button type="button" class="btn btn-doc-ghost" id="topBtn" title="回到合同开头">
+              <svg class="icon"><use href="#i-arrow-up"></use></svg>
+              <span>回到顶部</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="doc-context" id="docContext">
+          <span class="context-dot" aria-hidden="true"></span>
+          <div class="context-copy">
+            <div class="context-path" id="contextPath">尚未定位</div>
+            <div class="context-lines" id="contextLines">输入问题后，命中的条款会在这里高亮</div>
+          </div>
+          <button type="button" class="context-btn" id="contextRevealBtn" hidden>
+            <svg class="icon"><use href="#i-locate"></use></svg>
+            <span>定位</span>
+          </button>
+        </div>
+
+        <div class="doc-scroll" id="docScroll" tabindex="0">
+          <article class="doc-body" id="docBody"></article>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal" id="importModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <div class="modal-head">
+        <div>
+          <div class="section-label">输入合同</div>
+          <h2 id="importTitle">把长合同变成可检索的条款地图</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeImportBtn" aria-label="关闭导入窗口">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+
+      <div class="import-tabs" role="tablist" aria-label="导入方式">
+        <button type="button" class="import-tab is-active" id="tabFileBtn" role="tab" aria-selected="true" aria-controls="tabFile">上传文件</button>
+        <button type="button" class="import-tab" id="tabPasteBtn" role="tab" aria-selected="false" aria-controls="tabPaste">粘贴文本</button>
+      </div>
+
+      <div class="import-pane" id="tabFile" role="tabpanel" aria-labelledby="tabFileBtn">
+        <label class="drop-zone" id="dropZone" for="fileInput" tabindex="0">
+          <span class="drop-icon"><svg class="icon"><use href="#i-file"></use></svg></span>
+          <strong>点击选择，或将合同拖到这里</strong>
+          <span class="drop-sub">支持 .docx / .txt / .md，单个文件不超过 20 MB</span>
+          <span class="drop-formats"><span>Word</span><span>TXT</span><span>Markdown</span></span>
+        </label>
+        <input type="file" id="fileInput" accept=".docx,.txt,.md,.markdown" hidden>
+        <p class="import-note">文件只在浏览器本地解析，不会上传。暂不直接读取 PDF：请用 Word 另存为 .docx，或复制正文后使用“粘贴文本”；扫描件需先 OCR。</p>
+      </div>
+
+      <div class="import-pane" id="tabPaste" role="tabpanel" aria-labelledby="tabPasteBtn" hidden>
+        <label class="field-label" for="pasteInput">合同全文</label>
+        <textarea id="pasteInput" placeholder="把合同全文粘贴到这里。支持“第一条”“第八章”“10.1”等常见条款编号。"></textarea>
+        <div class="paste-row">
+          <span class="paste-count" id="pasteCount">0 字</span>
+          <button type="button" class="btn btn-primary" id="pasteLoadBtn">解析并载入</button>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <span class="modal-foot-note">手边没有合同？可以直接查看示例。</span>
+        <button type="button" class="btn btn-ghost" id="loadDemoBtn">载入示例合同</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="aiModal" hidden>
+    <div class="modal-card ai-modal-card" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+      <div class="modal-head">
+        <div>
+          <div class="section-label">AI 接入</div>
+          <h2 id="aiTitle">DeepSeek 设置</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeAiBtn" aria-label="关闭 AI 设置">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+
+      <div class="ai-connection" id="aiConnectionNote"></div>
+
+      <div class="ai-form">
+        <div class="ai-field">
+          <label class="field-label" for="aiKeyInput">DeepSeek API Key</label>
+          <div class="ai-key-row">
+            <input type="password" class="ai-input" id="aiKeyInput" placeholder="sk-..." autocomplete="off" spellcheck="false">
+            <button type="button" class="btn btn-ghost btn-small" id="aiKeyToggle">显示</button>
+          </div>
+          <div class="ai-field-hint" id="aiKeyHint">当前：未配置</div>
+        </div>
+
+        <div class="ai-field">
+          <label class="field-label" for="aiModelSelect">模型</label>
+          <select class="ai-input" id="aiModelSelect"></select>
+          <div class="ai-field-hint" id="aiModelHint">DeepSeek 官方接口 · https://api.deepseek.com</div>
+        </div>
+
+        <div class="ai-privacy">
+          <svg class="icon"><use href="#i-shield"></use></svg>
+          <span>密钥只保存在本机的用户目录，不写入网页源码，也不会随压缩包分发。开启 AI 时，只会发送当前问题、合同目录（章/条标题）和本地命中的前几条条款片段，不会上传整份合同文件。</span>
+        </div>
+      </div>
+
+      <div class="modal-foot ai-modal-foot">
+        <button type="button" class="btn btn-ghost" id="aiClearBtn" hidden>移除密钥</button>
+        <div class="ai-modal-actions">
+          <button type="button" class="btn btn-ghost" id="aiCancelBtn">取消</button>
+          <button type="button" class="btn btn-primary" id="aiSaveBtn">保存并测试</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">这个页面需要启用 JavaScript 才能解析合同和定位条款。</div>
+  </noscript>
+
+  <script src="assets/vendor/jszip.min.js"></script>
+  <script src="assets/demo-contract.js"></script>
+  <script src="assets/engine.js"></script>
+  <script src="assets/ai.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
